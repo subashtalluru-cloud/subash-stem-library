@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>THE MATH — Pearson's Correlation Coefficient</title>
+<style>
+  :root{ --paper:#FAF7F0; --ink:#1F2421; --muted:#5C6560; --accent:#2B6E5E; --accent2:#B54834; --gold:#C9A24B; --rule:#DAD3C3; }
+  *{box-sizing:border-box;}
+  html,body{margin:0; background:var(--paper); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+  body{padding:24px 28px;}
+  .wrap{max-width:1220px; margin:0 auto;}
+  .head{display:flex; align-items:baseline; gap:14px; margin-bottom:6px; flex-wrap:wrap;}
+  .tag{font-family:Georgia,serif; font-size:.85rem; letter-spacing:.1em; text-transform:uppercase; color:#fff; background:var(--accent2); padding:5px 14px; border-radius:5px;}
+  h1{font-family:Georgia,serif; font-size:1.85rem; margin:0;}
+  .sub{color:var(--muted); font-size:1.1rem; font-style:italic; font-family:Georgia,serif; margin:4px 0 18px;}
+
+  .eq-card{background:#fff; border:1px solid var(--rule); border-radius:10px; padding:22px 28px; margin-bottom:16px;}
+  .eq-big{font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; font-size:1.4rem; margin-bottom:16px;}
+  .glyph{cursor:pointer; border-radius:5px; padding:2px 5px; transition:background .15s;}
+  .glyph:hover{background:#F3EFE4;}
+  .symbols{display:flex; gap:12px; flex-wrap:wrap;}
+  .sym{background:#F3EFE4; border-radius:7px; padding:9px 16px; display:flex; gap:9px; align-items:baseline; font-size:1.0rem; cursor:pointer; border:1px solid transparent; transition:all .15s;}
+  .sym:hover{border-color:var(--accent);}
+  .sym.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .sym.active .glyph{color:#fff;}
+  .sym .glyph{font-family:'SF Mono',monospace; font-weight:700; font-size:1.05rem; color:var(--accent2); margin-right:6px;}
+  .reveal{max-height:0; overflow:hidden; transition:max-height .3s ease;}
+  .reveal.open{max-height:420px; margin-top:16px;}
+  .reveal-inner{border-top:1px dashed var(--rule); padding-top:16px; display:grid; grid-template-columns:1.1fr 1fr; gap:20px;}
+  @media(max-width:900px){.reveal-inner{grid-template-columns:1fr;}}
+  .reveal-text{font-size:.98rem; line-height:1.65;}
+  .reveal-text .why{color:var(--accent2); font-weight:700; font-family:Georgia,serif; font-style:italic;}
+  .mini-svg{width:100%; height:190px; display:block; background:#F9F6EE; border-radius:8px;}
+
+  .worked{background:#F3EFE4; border-radius:8px; padding:16px 20px; margin-bottom:16px; font-size:1.05rem; line-height:1.7;}
+  .worked b{color:var(--accent2); font-family:'SF Mono',monospace;}
+  .worked .lbl{font-family:Georgia,serif; font-style:italic; color:var(--muted); display:block; margin-bottom:6px;}
+
+  .body-grid{display:grid; grid-template-columns:1.2fr 1fr; gap:20px; align-items:start;}
+  @media(max-width:950px){.body-grid{grid-template-columns:1fr;}}
+  .panel{background:#fff; border:1px solid var(--rule); border-radius:10px; padding:22px 26px;}
+  .row{display:flex; align-items:center; gap:16px; margin-bottom:16px;}
+  .row label{font-size:1.05rem; color:var(--muted); width:230px; flex-shrink:0;}
+  input[type=range]{flex:1; accent-color:var(--accent); height:24px;}
+  .val{font-family:'SF Mono',monospace; font-size:1.2rem; font-weight:700; width:70px; text-align:right;}
+  svg{width:100%; height:260px; display:block;}
+  .result-row{display:flex; gap:14px; margin-top:14px;}
+  .rbox{flex:1; background:#F3EFE4; border-radius:8px; padding:14px; text-align:center;}
+  .rbox .v{font-family:'SF Mono',monospace; font-size:1.7rem; font-weight:700; color:var(--accent2);}
+  .rbox .l{font-size:.82rem; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; margin-top:4px;}
+  .readout{font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; font-size:1.08rem; line-height:1.75; background:#F3EFE4; border-left:4px solid var(--accent); padding:20px 24px; border-radius:5px; height:100%;}
+  .readout b{color:var(--accent2);}
+
+  .aha{background:#fff; border:1px solid var(--rule); border-radius:10px; padding:20px 24px; margin-top:16px;}
+  .aha h2{font-family:Georgia,serif; font-size:1.15rem; margin:0 0 10px;}
+  .aha-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start;}
+  @media(max-width:900px){.aha-grid{grid-template-columns:1fr;}}
+  .aha-svg{width:100%; height:280px; display:block; background:#F9F6EE; border-radius:8px;}
+  .aha-r{text-align:center; font-family:'SF Mono',monospace; font-weight:700; font-size:1.3rem; margin-top:8px;}
+  .aha-note{font-size:1.0rem; color:var(--muted); line-height:1.65;}
+  .point{cursor:grab;} .point:active{cursor:grabbing;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><span class="tag">The Math</span><h1>Pearson's Correlation Coefficient</h1></div>
+  <p class="sub">Practice hours and bowling speed are in completely different units. Standardizing both before multiplying rescales the relationship into one pure number between &minus;1 and 1.</p>
+
+  <div class="eq-card">
+    <div class="eq-big">r = &Sigma;(<span class="glyph" data-sym="dx">x<sub>i</sub>&minus;x&#772;</span>)(<span class="glyph" data-sym="dy">y<sub>i</sub>&minus;y&#772;</span>) / <span class="glyph" data-sym="denom">&radic;&Sigma;(x<sub>i</sub>&minus;x&#772;)&sup2; &middot; &radic;&Sigma;(y<sub>i</sub>&minus;y&#772;)&sup2;</span></div>
+    <div class="symbols">
+      <div class="sym" data-sym="dx"><span class="glyph">x<sub>i</sub>&minus;x&#772;</span><span>x's deviation</span></div>
+      <div class="sym" data-sym="dy"><span class="glyph">y<sub>i</sub>&minus;y&#772;</span><span>y's deviation</span></div>
+      <div class="sym" data-sym="product"><span class="glyph">&times;</span><span>why multiply them?</span></div>
+      <div class="sym" data-sym="denom"><span class="glyph">&radic;&Sigma;&middot;&radic;&Sigma;</span><span>why divide by this?</span></div>
+    </div>
+
+    <div class="reveal" id="reveal-dx">
+      <div class="reveal-inner">
+        <div class="reveal-text"><span class="why">Why x<sub>i</sub>&minus;x&#772; exists:</span> this asks one question per person: is their practice-hours <i>above</i> or <i>below</i> average? Positive means "practiced more than typical," negative means "less." It's the same gap-from-mean idea as variance &mdash; but now tracked for two variables at once, so we can compare their patterns.</div>
+        <svg class="mini-svg" id="mini-dx" viewBox="0 0 300 190"></svg>
+      </div>
+    </div>
+    <div class="reveal" id="reveal-dy">
+      <div class="reveal-inner">
+        <div class="reveal-text"><span class="why">Why y<sub>i</sub>&minus;y&#772; exists:</span> the matching question for bowling speed &mdash; above or below that person's group average? On its own it tells you nothing about practice hours. The relationship only appears once you look at <i>both</i> deviations for the <i>same</i> person together.</div>
+        <svg class="mini-svg" id="mini-dy" viewBox="0 0 300 190"></svg>
+      </div>
+    </div>
+    <div class="reveal" id="reveal-product">
+      <div class="reveal-inner">
+        <div class="reveal-text"><span class="why">Why multiply the two deviations?</span> Multiplying two same-sign numbers gives positive; two opposite-sign numbers give negative. So each person contributes a positive amount if they're above-average on <i>both</i> variables or below-average on <i>both</i> &mdash; and a negative amount if they're above on one but below on the other. Sum that across everyone and the sign tells you the overall direction of the relationship. Try the live demo below: drag points between quadrants and watch r flip sign.</div>
+        <svg class="mini-svg" id="mini-product" viewBox="0 0 300 190"></svg>
+      </div>
+    </div>
+    <div class="reveal" id="reveal-denom">
+      <div class="reveal-inner">
+        <div class="reveal-text"><span class="why">Why divide by &radic;&Sigma;dx&sup2;&middot;&radic;&Sigma;dy&sup2;?</span> The numerator alone is in mixed units (hours &times; mph) and its size depends on how spread out the data happens to be &mdash; more spread means a bigger raw number even with the same underlying relationship. Dividing by each variable's own spread cancels the units and rescales everything to a universal &minus;1-to-1 scale, so r means the same thing regardless of whether you measured in hours or minutes, mph or km/h.</div>
+        <svg class="mini-svg" id="mini-denom" viewBox="0 0 300 190"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="worked">
+    <span class="lbl">Worked example — practice hours vs bowling speed</span>
+    Numerator (covariance sum) = <b>340</b>. &radic;&Sigma;(x&minus;x&#772;)&sup2; = <b>22</b>, &radic;&Sigma;(y&minus;y&#772;)&sup2; = <b>17</b>. r = 340/(22&times;17) = 340/374 &asymp; <b>0.91</b> — a strong positive relationship. For one-predictor regression, r&sup2; = R&sup2; exactly, so 0.91&sup2; &asymp; 0.83; an R&sup2; of 0.7 elsewhere in this chapter corresponds back to r &asymp; 0.84.
+  </div>
+
+  <div class="body-grid">
+    <div class="panel">
+      <div class="row"><label for="rTarget">Target r: <span class="val" id="rTargetV">0.80</span></label><input type="range" id="rTarget" min="-100" max="100" value="80" step="1"></div>
+      <div class="row"><label for="npts">Number of points: <span class="val" id="nptsV">30</span></label><input type="range" id="npts" min="10" max="80" value="30" step="1"></div>
+      <svg id="stage" viewBox="0 0 480 260"></svg>
+      <div class="result-row">
+        <div class="rbox"><div class="v" id="rActual">—</div><div class="l">actual r of this scatter</div></div>
+      </div>
+    </div>
+    <div class="readout" id="readout"></div>
+  </div>
+
+  <div class="aha">
+    <h2>The aha moment: drag points between quadrants, watch r flip sign</h2>
+    <div class="aha-grid">
+      <div>
+        <svg class="aha-svg" id="aha-svg" viewBox="0 0 300 280"></svg>
+        <div class="aha-r" id="aha-r">—</div>
+      </div>
+      <div class="aha-note" id="aha-note"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function computeR(xs, ys){
+  const n = xs.length;
+  const xbar = xs.reduce((a,b)=>a+b,0)/n;
+  const ybar = ys.reduce((a,b)=>a+b,0)/n;
+  let num=0, dx2=0, dy2=0;
+  for(let i=0;i<n;i++){
+    const dx = xs[i]-xbar, dy = ys[i]-ybar;
+    num += dx*dy; dx2 += dx*dx; dy2 += dy*dy;
+  }
+  return num/(Math.sqrt(dx2)*Math.sqrt(dy2));
+}
+
+/* ---------- existing scatter interaction, unchanged core ---------- */
+let points = [];
+function regenerate(n){
+  points = [];
+  for(let i=0;i<n;i++){
+    points.push({x: Math.random()*10, noise: (Math.random()-0.5)*2});
+  }
+}
+regenerate(30);
+
+const W=480,H=260,pad=40;
+function render(){
+  const rTarget = +document.getElementById('rTarget').value/100;
+  const n = +document.getElementById('npts').value;
+  document.getElementById('rTargetV').textContent = rTarget.toFixed(2);
+  document.getElementById('nptsV').textContent = n;
+
+  if(points.length !== n) regenerate(n);
+
+  const xs = points.map(p=>p.x);
+  const noiseScale = Math.sqrt(1-rTarget*rTarget) * 6;
+  const ys = points.map(p => rTarget*p.x*1.0 + p.noise*noiseScale + 5);
+
+  const rActual = computeR(xs,ys);
+  document.getElementById('rActual').textContent = rActual.toFixed(3);
+
+  const xMin=0,xMax=10;
+  const yMin = Math.min(...ys)-1, yMax = Math.max(...ys)+1;
+  const xScale = v => pad + ((v-xMin)/(xMax-xMin))*(W-2*pad);
+  const yScale = v => H-40 - ((v-yMin)/(yMax-yMin))*(H-60);
+
+  let s = `<rect width="${W}" height="${H}" fill="#fdfbf5"/>`;
+  s += `<line x1="${pad}" y1="${H-40}" x2="${W-pad}" y2="${H-40}" stroke="#1F2421"/>`;
+  s += `<line x1="${pad}" y1="10" x2="${pad}" y2="${H-40}" stroke="#1F2421"/>`;
+
+  xs.forEach((x,i)=>{
+    s += `<circle cx="${xScale(x).toFixed(1)}" cy="${yScale(ys[i]).toFixed(1)}" r="4.5" fill="#1F2421" fill-opacity="0.65"/>`;
+  });
+
+  document.getElementById('stage').innerHTML = s;
+
+  const strength = Math.abs(rActual)<0.3?'weak':(Math.abs(rActual)<0.7?'moderate':'strong');
+  const direction = rActual>0?'positive':'negative';
+  document.getElementById('readout').innerHTML = `This scatter's actual r &asymp; <b>${rActual.toFixed(3)}</b> — a <b>${strength}</b>, <b>${direction}</b> linear relationship. r's sign tells you direction; its magnitude tells you strength, with 0 meaning no linear relationship at all and &plusmn;1 meaning a perfectly straight line. Push the target r toward 0 and watch the cloud turn into a shapeless blob; push it toward &plusmn;1 and the points snap into a tight line. r is a purely <i>linear</i> measure — it only asks how well a straight line fits, never whether a straight line makes sense here at all. That's exactly why Anscombe's Quartet can produce nearly identical r values for a curved dataset, an outlier-dominated dataset, and a genuinely linear one.`;
+  renderMiniSVGs(xs, ys);
+}
+['rTarget','npts'].forEach(id=> document.getElementById(id).addEventListener('input', render));
+
+function renderMiniSVGs(xs, ys){
+  // use a small fixed 5-point illustrative set for clarity in mini panels, not the live scatter
+  const px=[2,4,5,6,8], py=[3,5,4,7,9];
+  const w=300,h=190,pad2=30;
+  const xbar = px.reduce((a,b)=>a+b,0)/5, ybar = py.reduce((a,b)=>a+b,0)/5;
+  const xlo=0, xhi=10, ylo=0, yhi=10;
+  const sx = v => pad2 + ((v-xlo)/(xhi-xlo))*(w-2*pad2);
+  const sy = v => h-30 - ((v-ylo)/(yhi-ylo))*(h-50);
+  const mx = sx(xbar), my = sy(ybar);
+
+  document.getElementById('mini-dx').innerHTML =
+    `<line x1="${mx}" y1="10" x2="${mx}" y2="${h-30}" stroke="#5C6560" stroke-dasharray="3 2"/>
+     <text x="${mx}" y="12" text-anchor="middle" font-size="9" fill="#5C6560">x&#772;</text>
+     ${px.map((x,i)=>{const cx=sx(x); const dx=(x-xbar).toFixed(1); return `<circle cx="${cx}" cy="${sy(py[i])}" r="6" fill="#2B6E5E"/><text x="${cx}" y="${sy(py[i])-12}" text-anchor="middle" font-family="SF Mono,monospace" font-size="9" fill="#2B6E5E">${dx>0?'+':''}${dx}</text>`;}).join('')}`;
+
+  document.getElementById('mini-dy').innerHTML =
+    `<line x1="10" y1="${my}" x2="${w-10}" y2="${my}" stroke="#5C6560" stroke-dasharray="3 2"/>
+     <text x="14" y="${my-4}" font-size="9" fill="#5C6560">y&#772;</text>
+     ${py.map((y,i)=>{const cy=sy(y); const dy=(y-ybar).toFixed(1); return `<circle cx="${sx(px[i])}" cy="${cy}" r="6" fill="#B54834"/><text x="${sx(px[i])+16}" y="${cy+3}" font-family="SF Mono,monospace" font-size="9" fill="#B54834">${dy>0?'+':''}${dy}</text>`;}).join('')}`;
+
+  document.getElementById('mini-product').innerHTML =
+    `<line x1="${mx}" y1="10" x2="${mx}" y2="${h-30}" stroke="#DAD3C3"/>
+     <line x1="10" y1="${my}" x2="${w-10}" y2="${my}" stroke="#DAD3C3"/>
+     ${px.map((x,i)=>{const cx=sx(x),cy=sy(py[i]); const dx=x-xbar, dy=py[i]-ybar; const prod=(dx*dy).toFixed(1); const col = dx*dy>=0?'#2B6E5E':'#B54834'; return `<circle cx="${cx}" cy="${cy}" r="7" fill="${col}"/><text x="${cx}" y="${cy-12}" text-anchor="middle" font-family="SF Mono,monospace" font-size="9" font-weight="700" fill="${col}">${prod}</text>`;}).join('')}
+     <text x="150" y="${h-8}" text-anchor="middle" font-size="9" fill="#5C6560">green = same-sign pair (+), red = opposite-sign pair (&minus;)</text>`;
+
+  document.getElementById('mini-denom').innerHTML =
+    `<text x="150" y="30" text-anchor="middle" font-size="10" fill="#5C6560">same shape, different units</text>
+     <text x="150" y="60" text-anchor="middle" font-family="SF Mono,monospace" font-size="12" fill="#B54834">raw numerator depends on scale</text>
+     <text x="150" y="100" text-anchor="middle" font-size="10" fill="#5C6560">divide by &radic;&Sigma;dx&sup2;&middot;&radic;&Sigma;dy&sup2;...</text>
+     <text x="150" y="135" text-anchor="middle" font-family="SF Mono,monospace" font-size="13" font-weight="700" fill="#2B6E5E">...and r always lands in [&minus;1, 1]</text>`;
+}
+
+document.querySelectorAll('.symbols .sym, .eq-big .glyph').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const key = el.dataset.sym;
+    const panel = document.getElementById('reveal-'+key);
+    const isOpen = panel.classList.contains('open');
+    document.querySelectorAll('.reveal').forEach(p=>p.classList.remove('open'));
+    document.querySelectorAll('.sym, .eq-big .glyph').forEach(s=>s.classList.remove('active'));
+    if(!isOpen){
+      panel.classList.add('open');
+      document.querySelectorAll(`[data-sym="${key}"]`).forEach(s=>s.classList.add('active'));
+    }
+  });
+});
+
+/* ---------- aha: draggable quadrant demo ---------- */
+let ahaX = [2,4,5,6,8];
+let ahaY = [3,5,4,7,9];
+
+function renderAhaSVG(){
+  const w=300,h=280,pad3=34;
+  const xbar = ahaX.reduce((a,b)=>a+b,0)/ahaX.length;
+  const ybar = ahaY.reduce((a,b)=>a+b,0)/ahaY.length;
+  const lo=0, hi=10;
+  const sx = v => pad3 + ((v-lo)/(hi-lo))*(w-2*pad3);
+  const sy = v => h-pad3 - ((v-lo)/(hi-lo))*(h-2*pad3);
+  const mx = sx(xbar), my = sy(ybar);
+
+  let svg = `<rect width="${w}" height="${h}" fill="#fdfbf5"/>`;
+  // quadrant tint
+  svg += `<rect x="${mx}" y="0" width="${w-mx}" height="${my}" fill="#2B6E5E" fill-opacity="0.06"/>`;
+  svg += `<rect x="0" y="${my}" width="${mx}" height="${h-my}" fill="#2B6E5E" fill-opacity="0.06"/>`;
+  svg += `<rect x="0" y="0" width="${mx}" height="${my}" fill="#B54834" fill-opacity="0.06"/>`;
+  svg += `<rect x="${mx}" y="${my}" width="${w-mx}" height="${h-my}" fill="#B54834" fill-opacity="0.06"/>`;
+  svg += `<line x1="${mx}" y1="0" x2="${mx}" y2="${h}" stroke="#5C6560" stroke-dasharray="3 2"/>`;
+  svg += `<line x1="0" y1="${my}" x2="${w}" y2="${my}" stroke="#5C6560" stroke-dasharray="3 2"/>`;
+  svg += `<text x="${mx}" y="14" text-anchor="middle" font-size="9" fill="#5C6560">x&#772;=${xbar.toFixed(1)}</text>`;
+  svg += `<text x="8" y="${my-4}" font-size="9" fill="#5C6560">y&#772;=${ybar.toFixed(1)}</text>`;
+
+  ahaX.forEach((x,i)=>{
+    const y = ahaY[i];
+    const cx = sx(x), cy = sy(y);
+    const dx = x-xbar, dy = y-ybar;
+    const same = dx*dy >= 0;
+    svg += `<circle class="point" data-idx="${i}" cx="${cx}" cy="${cy}" r="9" fill="${same?'#2B6E5E':'#B54834'}" stroke="#fff" stroke-width="2"/>`;
+  });
+  document.getElementById('aha-svg').innerHTML = svg;
+
+  const r = computeR(ahaX, ahaY);
+  const strength = Math.abs(r)<0.3?'weak':(Math.abs(r)<0.7?'moderate':'strong');
+  const direction = r>0?'positive':(r<0?'negative':'no');
+  const color = r>0?'#2B6E5E':(r<0?'#B54834':'#5C6560');
+  document.getElementById('aha-r').innerHTML = `r = <span style="color:${color}">${r.toFixed(3)}</span>`;
+  document.getElementById('aha-note').innerHTML = `Drag any dot. Green dots sit in a quadrant where both deviations share a sign (their product is positive); red dots sit where the signs disagree (product negative). r is the balance between green and red, rescaled to [&minus;1,1]. Right now this dataset is <b>${strength}</b>, <b>${direction}</b>ly correlated. Drag most points into the top-left and bottom-right (opposite-sign quadrants) and watch r flip toward &minus;1.`;
+}
+
+function setupAhaDrag(){
+  const svg = document.getElementById('aha-svg');
+  let dragging = null;
+  svg.addEventListener('pointerdown', e=>{
+    if(e.target.classList.contains('point')){
+      dragging = +e.target.dataset.idx;
+      if(svg.setPointerCapture) svg.setPointerCapture(e.pointerId);
+    }
+  });
+  svg.addEventListener('pointermove', e=>{
+    if(dragging===null) return;
+    const rect = svg.getBoundingClientRect();
+    const w=300,h=280,pad3=34, lo=0, hi=10;
+    const px = (e.clientX-rect.left)/rect.width*w;
+    const py = (e.clientY-rect.top)/rect.height*h;
+    const xval = lo + ((px-pad3)/(w-2*pad3))*(hi-lo);
+    const yval = hi - ((py-pad3)/(h-2*pad3))*(hi-lo);
+    ahaX[dragging] = Math.max(lo, Math.min(hi, xval));
+    ahaY[dragging] = Math.max(lo, Math.min(hi, yval));
+    renderAhaSVG();
+  });
+  svg.addEventListener('pointerup', ()=>dragging=null);
+  svg.addEventListener('pointerleave', ()=>dragging=null);
+}
+
+renderAhaSVG();
+setupAhaDrag();
+render();
+</script>
+</body>
+</html>
